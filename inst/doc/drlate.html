@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Doubly robust estimation of the LATE and LATT with drlate</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Doubly robust estimation of the LATE and
+LATT with drlate</h1>
+
+
+
+<div id="overview" class="section level2">
+<h2>Overview</h2>
+<p><code>drlate</code> estimates the local average treatment effect
+(LATE) and the local average treatment effect on the treated (LATT) from
+observational data with a binary instrument. It implements the complete
+estimator suite of Słoczyński, Uysal, and Wooldridge: the doubly robust
+estimators of their 2022 paper (the Stata command <code>drlate</code>,
+Statistical Software Components S459708) and the Abadie-kappa weighting
+estimators of their 2025 <em>JBES</em> paper (the Stata command
+<code>kappalate</code>, S459257), unified behind one interface and one
+inference architecture.</p>
+<p>The estimation core supports:</p>
+<ul>
+<li><strong>Doubly robust and regression/weighting estimators</strong>
+(<code>method</code>): inverse-probability-weighted regression
+adjustment (<code>&quot;ipwra&quot;</code>, the default, doubly robust), inverse
+probability weighting (<code>&quot;ipw&quot;</code>), augmented inverse
+probability weighting (<code>&quot;aipw&quot;</code>, doubly robust), and
+regression adjustment (<code>&quot;ra&quot;</code>).</li>
+<li><strong>Abadie-kappa weighting estimators</strong>:
+<code>&quot;kappa&quot;</code> (kappalate’s <code>tau_a</code>),
+<code>&quot;kappa0&quot;</code> (<code>tau_a,0</code>), and <code>&quot;kappa10&quot;</code>
+(<code>tau_a,10</code>); together with the two IPW variants (=
+<code>tau_u</code> and <code>tau_a,1</code>) these complete the
+five-estimator menu of the 2025 paper.</li>
+<li><strong>Outcome and treatment models</strong>: linear, logistic,
+probit, or Poisson, plus fractional-logit and fractional-probit for
+outcomes in <code>[0, 1]</code>, so the response may be continuous,
+binary, a count, or a proportion (matching the Stata
+<code>lateffects</code> <code>omodel</code>/<code>tmodel</code>
+options).</li>
+<li><strong>Instrument propensity score models</strong>
+(<code>ivmodel</code>): logistic regression by maximum likelihood
+(default), covariate balancing (<code>&quot;cbps&quot;</code>, Imai and Ratkovic
+2014), inverse probability tilting (<code>&quot;ipt&quot;</code>, Graham, Pinto,
+and Egel 2012), or probit maximum likelihood (<code>&quot;probit&quot;</code>, for
+the weighting estimators).</li>
+<li><strong>Normalized</strong> (default) or unnormalized weighting for
+IPW and AIPW.</li>
+<li>Sampling weights and cluster-robust standard errors.</li>
+</ul>
+<p>Beyond the two Stata commands, the package adds a common workflow
+layer, and makes it available on the kappa weighting estimators too,
+where <code>kappalate</code> itself offers only robust and
+cluster-robust standard errors:</p>
+<ul>
+<li><strong>Diagnostics</strong>: <code>plot()</code> displays of
+propensity-score overlap, covariate balance, and implied weights;
+<code>balance()</code> tables and the <code>balance_test()</code>
+overidentification balance test; <code>complier_means()</code> complier
+profiling; first-stage strength on every printout.</li>
+<li><strong>Weak-instrument-robust inference</strong>: Fieller
+confidence sets via <code>confint(method = &quot;fieller&quot;)</code> (for the
+ratio-form estimators, including <code>&quot;kappa&quot;</code> and
+<code>&quot;kappa0&quot;</code>).</li>
+<li><strong>Bootstrap inference</strong>:
+<code>vcov = &quot;bootstrap&quot;</code> (cluster-aware, parallelizable).</li>
+<li><strong>The DR Hausman test</strong> of unconfoundedness from the
+2022 paper’s Section 5 (<code>dr_hausman()</code>), with an analytic
+standard error from a jointly stacked moment system.</li>
+<li><strong>Estimator comparison</strong>: <code>drlate_compare()</code>
+with a dot-whisker plot.</li>
+</ul>
+<p>The estimators are validated against the authors’ Stata commands by
+golden-fixture parity (estimates and standard errors), and the inference
+extensions by Monte Carlo.</p>
+<div id="joint-inference" class="section level3">
+<h3>Joint inference</h3>
+<p>drlate computes point estimates from sequential weighted regressions.
+For inference, it stacks the moment conditions of <em>every</em>
+estimation stage — the instrument propensity score, the outcome
+regressions, the treatment regressions, and the causal aggregates — into
+one just-identified M-estimation system; the variance is the sandwich
+<span class="math inline">\(A^{-1} B A^{-\top} / n\)</span> evaluated at
+the estimates. This reproduces the Stata package’s
+<code>gmm, onestep iterate(0)</code> construction: standard errors
+account for the estimation uncertainty of each stage, including the
+first-stage propensity score.</p>
+</div>
+</div>
+<div id="example" class="section level2">
+<h2>Example</h2>
+<p>The bundled <code>drlate_sim</code> data simulates a binary
+instrument <code>rsncode</code>, a binary treatment <code>nvstat</code>
+with two-sided noncompliance, and outcomes on three scales. The true
+complier effect on <code>lwage</code> is 0.5.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(drlate)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">data</span>(drlate_sim)</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">drlate</span>(lwage <span class="sc">~</span> age <span class="sc">+</span> educ,      <span class="co"># outcome model</span></span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>              nvstat <span class="sc">~</span> age <span class="sc">+</span> educ,     <span class="co"># treatment model</span></span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>              rsncode <span class="sc">~</span> age <span class="sc">+</span> educ,    <span class="co"># instrument propensity score model</span></span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>              <span class="at">data =</span> drlate_sim)</span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a><span class="fu">summary</span>(fit)</span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a><span class="co">#&gt; Local average treatment effect</span></span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a><span class="co">#&gt; Number of obs    : 2,000</span></span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a><span class="co">#&gt; Estimator        : IPWRA</span></span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a><span class="co">#&gt; Outcome model    : linear</span></span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a><span class="co">#&gt; Treatment model  : logit</span></span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a><span class="co">#&gt; Instrument model : logit (MLE)</span></span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a><span class="co">#&gt;              Estimate Std. Error z value   Pr(&gt;|z|) [95% conf. interval]</span></span>
+<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a><span class="co">#&gt; LATE: D on Y   0.4705    0.07915   5.944  2.786e-09     0.3153    0.6256</span></span>
+<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a><span class="co">#&gt; ATE: Z on Y    0.2845    0.05043   5.642  1.679e-08     0.1857    0.3834</span></span>
+<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a><span class="co">#&gt; ATE: Z on D    0.6048    0.01837  32.929 8.326e-238     0.5688    0.6408</span></span>
+<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a><span class="co">#&gt; First stage (Z on D): z = 32.93 (z^2 ~ first-stage F = 1084)</span></span></code></pre></div>
+<p>The three reported quantities mirror the Stata package’s output: the
+causal estimate (LATE), the intent-to-treat effect of the instrument on
+the outcome (numerator), and the first-stage effect of the instrument on
+the treatment (denominator), with the LATE formed as their ratio.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">coef</span>(fit)</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="co">#&gt; LATE: D on Y  ATE: Z on Y  ATE: Z on D </span></span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="co">#&gt;    0.4704664    0.2845452    0.6048151</span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="fu">confint</span>(fit)</span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="co">#&gt;                  2.5 %    97.5 %</span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="co">#&gt; LATE: D on Y 0.3153295 0.6256033</span></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="co">#&gt; ATE: Z on Y  0.1857013 0.3833891</span></span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="co">#&gt; ATE: Z on D  0.5688165 0.6408138</span></span></code></pre></div>
+<div id="other-estimators" class="section level3">
+<h3>Other estimators</h3>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="co"># AIPW with unnormalized moments</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">drlate</span>(lwage <span class="sc">~</span> age <span class="sc">+</span> educ, nvstat <span class="sc">~</span> age <span class="sc">+</span> educ, rsncode <span class="sc">~</span> age <span class="sc">+</span> educ,</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>       <span class="at">data =</span> drlate_sim, <span class="at">method =</span> <span class="st">&quot;aipw&quot;</span>, <span class="at">normalized =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="co">#&gt; Local average treatment effect</span></span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co">#&gt; Number of obs    : 2,000</span></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt; Estimator        : AIPW (unnormalized)</span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="co">#&gt; Outcome model    : linear</span></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt; Treatment model  : logit</span></span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co">#&gt; Instrument model : logit (MLE)</span></span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="co">#&gt;              Estimate Std. Error z value   Pr(&gt;|z|) [95% conf. interval]</span></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="co">#&gt; LATE: D on Y   0.4702    0.07918   5.938  2.877e-09     0.3150    0.6254</span></span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt; ATE: Z on Y    0.2843    0.05044   5.637  1.731e-08     0.1855    0.3832</span></span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt; ATE: Z on D    0.6047    0.01838  32.906 1.820e-237     0.5687    0.6407</span></span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co">#&gt; First stage (Z on D): z = 32.91 (z^2 ~ first-stage F = 1083)</span></span>
+<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a></span>
+<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a><span class="co"># IPW: no covariates in the outcome/treatment equations</span></span>
+<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a><span class="fu">drlate</span>(lwage <span class="sc">~</span> <span class="dv">1</span>, nvstat <span class="sc">~</span> <span class="dv">1</span>, rsncode <span class="sc">~</span> age <span class="sc">+</span> educ,</span>
+<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a>       <span class="at">data =</span> drlate_sim, <span class="at">method =</span> <span class="st">&quot;ipw&quot;</span>)</span>
+<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a><span class="co">#&gt; Local average treatment effect</span></span>
+<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a><span class="co">#&gt; Number of obs    : 2,000</span></span>
+<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a><span class="co">#&gt; Estimator        : IPW (normalized; kappalate tau_u)</span></span>
+<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a><span class="co">#&gt; Outcome model    : weighted mean</span></span>
+<span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a><span class="co">#&gt; Treatment model  : weighted mean</span></span>
+<span id="cb3-28"><a href="#cb3-28" tabindex="-1"></a><span class="co">#&gt; Instrument model : logit (MLE)</span></span>
+<span id="cb3-29"><a href="#cb3-29" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-30"><a href="#cb3-30" tabindex="-1"></a><span class="co">#&gt;              Estimate Std. Error z value   Pr(&gt;|z|) [95% conf. interval]</span></span>
+<span id="cb3-31"><a href="#cb3-31" tabindex="-1"></a><span class="co">#&gt; LATE: D on Y   0.4741    0.07929   5.979  2.247e-09     0.3187    0.6295</span></span>
+<span id="cb3-32"><a href="#cb3-32" tabindex="-1"></a><span class="co">#&gt; ATE: Z on Y    0.2867    0.05047   5.681  1.343e-08     0.1878    0.3856</span></span>
+<span id="cb3-33"><a href="#cb3-33" tabindex="-1"></a><span class="co">#&gt; ATE: Z on D    0.6047    0.01836  32.944 5.111e-238     0.5688    0.6407</span></span>
+<span id="cb3-34"><a href="#cb3-34" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-35"><a href="#cb3-35" tabindex="-1"></a><span class="co">#&gt; First stage (Z on D): z = 32.94 (z^2 ~ first-stage F = 1085)</span></span>
+<span id="cb3-36"><a href="#cb3-36" tabindex="-1"></a></span>
+<span id="cb3-37"><a href="#cb3-37" tabindex="-1"></a><span class="co"># Regression adjustment: no instrument covariates</span></span>
+<span id="cb3-38"><a href="#cb3-38" tabindex="-1"></a><span class="fu">drlate</span>(lwage <span class="sc">~</span> age <span class="sc">+</span> educ, nvstat <span class="sc">~</span> age <span class="sc">+</span> educ, rsncode <span class="sc">~</span> <span class="dv">1</span>,</span>
+<span id="cb3-39"><a href="#cb3-39" tabindex="-1"></a>       <span class="at">data =</span> drlate_sim, <span class="at">method =</span> <span class="st">&quot;ra&quot;</span>)</span>
+<span id="cb3-40"><a href="#cb3-40" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-41"><a href="#cb3-41" tabindex="-1"></a><span class="co">#&gt; Local average treatment effect</span></span>
+<span id="cb3-42"><a href="#cb3-42" tabindex="-1"></a><span class="co">#&gt; Number of obs    : 2,000</span></span>
+<span id="cb3-43"><a href="#cb3-43" tabindex="-1"></a><span class="co">#&gt; Estimator        : RA</span></span>
+<span id="cb3-44"><a href="#cb3-44" tabindex="-1"></a><span class="co">#&gt; Outcome model    : linear</span></span>
+<span id="cb3-45"><a href="#cb3-45" tabindex="-1"></a><span class="co">#&gt; Treatment model  : logit</span></span>
+<span id="cb3-46"><a href="#cb3-46" tabindex="-1"></a><span class="co">#&gt; Instrument model : logit (MLE)</span></span>
+<span id="cb3-47"><a href="#cb3-47" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-48"><a href="#cb3-48" tabindex="-1"></a><span class="co">#&gt;              Estimate Std. Error z value   Pr(&gt;|z|) [95% conf. interval]</span></span>
+<span id="cb3-49"><a href="#cb3-49" tabindex="-1"></a><span class="co">#&gt; LATE: D on Y   0.4597    0.07921   5.804  6.477e-09     0.3045    0.6150</span></span>
+<span id="cb3-50"><a href="#cb3-50" tabindex="-1"></a><span class="co">#&gt; ATE: Z on Y    0.2782    0.05041   5.520  3.391e-08     0.1795    0.3770</span></span>
+<span id="cb3-51"><a href="#cb3-51" tabindex="-1"></a><span class="co">#&gt; ATE: Z on D    0.6053    0.01833  33.011 5.685e-239     0.5693    0.6412</span></span>
+<span id="cb3-52"><a href="#cb3-52" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-53"><a href="#cb3-53" tabindex="-1"></a><span class="co">#&gt; First stage (Z on D): z = 33.01 (z^2 ~ first-stage F = 1090)</span></span></code></pre></div>
+</div>
+<div id="abadie-kappa-weighting-estimators" class="section level3">
+<h3>Abadie-kappa weighting estimators</h3>
+<p>The kappa methods are pure weighting estimators — covariates enter
+only through the instrument propensity score, so the outcome and
+treatment formulas are intercept-only. The printed output shows each
+estimator’s <code>kappalate</code> name:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="co"># Normalized Abadie kappa (kappalate tau_a,10); reports the LATE only,</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="co"># since the estimator is a difference of two ratios</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="fu">drlate</span>(lwage <span class="sc">~</span> <span class="dv">1</span>, nvstat <span class="sc">~</span> <span class="dv">1</span>, rsncode <span class="sc">~</span> age <span class="sc">+</span> educ,</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>       <span class="at">data =</span> drlate_sim, <span class="at">method =</span> <span class="st">&quot;kappa10&quot;</span>)</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#&gt; Local average treatment effect</span></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co">#&gt; Number of obs    : 2,000</span></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="co">#&gt; Estimator        : KAPPA10 (tau_a,10; normalized Abadie kappa weighting)</span></span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co">#&gt; Outcome model    : none (kappa weighting)</span></span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co">#&gt; Treatment model  : none (kappa weighting)</span></span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co">#&gt; Instrument model : logit (MLE)</span></span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a><span class="co">#&gt;              Estimate Std. Error z value  Pr(&gt;|z|) [95% conf. interval]</span></span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a><span class="co">#&gt; LATE: D on Y    0.474    0.07929   5.979 2.249e-09     0.3186    0.6294</span></span>
+<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a><span class="co">#&gt; First stage (Z on D): z = 32.75 (z^2 ~ first-stage F = 1072)</span></span>
+<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a></span>
+<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a><span class="co"># Unnormalized Abadie kappa (tau_a); Fieller sets available</span></span>
+<span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a>fit_k <span class="ot">&lt;-</span> <span class="fu">drlate</span>(lwage <span class="sc">~</span> <span class="dv">1</span>, nvstat <span class="sc">~</span> <span class="dv">1</span>, rsncode <span class="sc">~</span> age <span class="sc">+</span> educ,</span>
+<span id="cb4-20"><a href="#cb4-20" tabindex="-1"></a>                <span class="at">data =</span> drlate_sim, <span class="at">method =</span> <span class="st">&quot;kappa&quot;</span>)</span>
+<span id="cb4-21"><a href="#cb4-21" tabindex="-1"></a><span class="fu">confint</span>(fit_k, <span class="at">method =</span> <span class="st">&quot;fieller&quot;</span>)</span>
+<span id="cb4-22"><a href="#cb4-22" tabindex="-1"></a><span class="co">#&gt; Fieller 95% confidence set for LATE: D on Y:</span></span>
+<span id="cb4-23"><a href="#cb4-23" tabindex="-1"></a><span class="co">#&gt;   [0.3142, 0.6282]</span></span></code></pre></div>
+</div>
+<div id="latt-other-model-families-and-ipt" class="section level3">
+<h3>LATT, other model families, and IPT</h3>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="co"># LATT with an inverse-probability-tilted instrument propensity score</span></span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">drlate</span>(lwage <span class="sc">~</span> age <span class="sc">+</span> educ, nvstat <span class="sc">~</span> age <span class="sc">+</span> educ, rsncode <span class="sc">~</span> age <span class="sc">+</span> educ,</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>       <span class="at">data =</span> drlate_sim, <span class="at">estimand =</span> <span class="st">&quot;latt&quot;</span>, <span class="at">ivmodel =</span> <span class="st">&quot;ipt&quot;</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="co">#&gt; Local average treatment effect on the treated</span></span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="co">#&gt; Number of obs    : 2,000</span></span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co">#&gt; Estimator        : IPWRA</span></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co">#&gt; Outcome model    : linear</span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="co">#&gt; Treatment model  : logit</span></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="co">#&gt; Instrument model : logit (IPT)</span></span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a><span class="co">#&gt;              Estimate Std. Error z value   Pr(&gt;|z|) [95% conf. interval]</span></span>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a><span class="co">#&gt; LATT: D on Y   0.4725    0.08088   5.842  5.156e-09     0.3140    0.6310</span></span>
+<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a><span class="co">#&gt; ATT: Z on Y    0.2845    0.05144   5.530  3.209e-08     0.1836    0.3853</span></span>
+<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a><span class="co">#&gt; ATT: Z on D    0.6020    0.01887  31.903 2.425e-223     0.5650    0.6390</span></span>
+<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a><span class="co">#&gt; First stage (Z on D): z = 31.9 (z^2 ~ first-stage F = 1018)</span></span>
+<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a></span>
+<span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a><span class="co"># Poisson outcome model for the positive wage level</span></span>
+<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a><span class="fu">drlate</span>(kwage <span class="sc">~</span> age <span class="sc">+</span> educ, nvstat <span class="sc">~</span> age <span class="sc">+</span> educ, rsncode <span class="sc">~</span> <span class="dv">1</span>,</span>
+<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a>       <span class="at">data =</span> drlate_sim, <span class="at">method =</span> <span class="st">&quot;ra&quot;</span>, <span class="at">omodel =</span> <span class="st">&quot;poisson&quot;</span>)</span>
+<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a><span class="co">#&gt; Local average treatment effect</span></span>
+<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a><span class="co">#&gt; Number of obs    : 2,000</span></span>
+<span id="cb5-25"><a href="#cb5-25" tabindex="-1"></a><span class="co">#&gt; Estimator        : RA</span></span>
+<span id="cb5-26"><a href="#cb5-26" tabindex="-1"></a><span class="co">#&gt; Outcome model    : poisson</span></span>
+<span id="cb5-27"><a href="#cb5-27" tabindex="-1"></a><span class="co">#&gt; Treatment model  : logit</span></span>
+<span id="cb5-28"><a href="#cb5-28" tabindex="-1"></a><span class="co">#&gt; Instrument model : logit (MLE)</span></span>
+<span id="cb5-29"><a href="#cb5-29" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb5-30"><a href="#cb5-30" tabindex="-1"></a><span class="co">#&gt;              Estimate Std. Error z value   Pr(&gt;|z|) [95% conf. interval]</span></span>
+<span id="cb5-31"><a href="#cb5-31" tabindex="-1"></a><span class="co">#&gt; LATE: D on Y   0.5931    0.10730   5.527  3.253e-08     0.3828    0.8034</span></span>
+<span id="cb5-32"><a href="#cb5-32" tabindex="-1"></a><span class="co">#&gt; ATE: Z on Y    0.3589    0.06796   5.282  1.278e-07     0.2258    0.4921</span></span>
+<span id="cb5-33"><a href="#cb5-33" tabindex="-1"></a><span class="co">#&gt; ATE: Z on D    0.6053    0.01833  33.011 5.685e-239     0.5693    0.6412</span></span>
+<span id="cb5-34"><a href="#cb5-34" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb5-35"><a href="#cb5-35" tabindex="-1"></a><span class="co">#&gt; First stage (Z on D): z = 33.01 (z^2 ~ first-stage F = 1090)</span></span></code></pre></div>
+</div>
+<div id="clustered-standard-errors-and-weights" class="section level3">
+<h3>Clustered standard errors and weights</h3>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">drlate</span>(lwage <span class="sc">~</span> age, nvstat <span class="sc">~</span> age, rsncode <span class="sc">~</span> age, <span class="at">data =</span> drlate_sim,</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>       <span class="at">cluster =</span> drlate_sim<span class="sc">$</span>educ)</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co">#&gt; Local average treatment effect</span></span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="co">#&gt; Number of obs    : 2,000</span></span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="co">#&gt; Number of clusters: 3</span></span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="co">#&gt; Estimator        : IPWRA</span></span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a><span class="co">#&gt; Outcome model    : linear</span></span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a><span class="co">#&gt; Treatment model  : logit</span></span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="co">#&gt; Instrument model : logit (MLE)</span></span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a><span class="co">#&gt;              Estimate Std. Error z value Pr(&gt;|z|) [95% conf. interval]</span></span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a><span class="co">#&gt; LATE: D on Y   0.5254   0.083820   6.268 3.65e-10     0.3611    0.6897</span></span>
+<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a><span class="co">#&gt; ATE: Z on Y    0.3171   0.051494   6.159 7.34e-10     0.2162    0.4181</span></span>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a><span class="co">#&gt; ATE: Z on D    0.6036   0.001815 332.624 0.00e+00     0.6000    0.6071</span></span>
+<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a><span class="co">#&gt; First stage (Z on D): z = 332.6 (z^2 ~ first-stage F = 110638)</span></span></code></pre></div>
+</div>
+</div>
+<div id="diagnostics" class="section level2">
+<h2>Diagnostics</h2>
+<p><code>plot()</code> provides the standard design checks —
+propensity-score overlap, covariate balance before/after weighting (the
+love plot), and the implied weight distributions; <code>balance()</code>
+returns the standardized mean differences as a data frame:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">drlate</span>(lwage <span class="sc">~</span> age <span class="sc">+</span> educ, nvstat <span class="sc">~</span> age <span class="sc">+</span> educ,</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>              rsncode <span class="sc">~</span> age <span class="sc">+</span> educ, <span class="at">data =</span> drlate_sim)</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="fu">plot</span>(fit, <span class="at">type =</span> <span class="st">&quot;balance&quot;</span>)</span></code></pre></div>
+<p><img role="img" aria-label src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAwIAAAHOCAMAAAAc105sAAABU1BMVEUAAAAAADoAAGYAOmYAOpAAZmYAZpAAZrYsbo86AAA6ADo6AGY6OgA6Ojo6OmY6OpA6ZpA6ZrY6kJA6kNtNTU1NTW5NTY5Nbm5NbqtNjo5NjqtNjshmAABmADpmAGZmOgBmOjpmZgBmZjpmZmZmZpBmkJBmkLZmkNtmtrZmtttmtv9uTU1uTW5uTY5ubo5ubqtujo5uq6tuq8huq+SOTU2OTW6OTY6Obk2ObquOyP+QOgCQOjqQOmaQZgCQZjqQkDqQkGaQtpCQttuQ29uQ2/+enp6rbk2rbo6r5P+2ZgC2Zjq2kDq2kJC2tma2tra225C227a229u22/+2/7a2/9u2///Ijk3I5KvI///bkDrbkGbbtmbbtpDbtrbb25Db/7bb/9vb///kq27kyMjk///r6+v/tmb/yI7/25D/27b/29v/5Kv//7b//8j//9v//+T////MSSxmAAAACXBIWXMAABDqAAAQ6gGC0wqYAAAfnUlEQVR4nO2d/X8j1XXGx8YgOUvCUmm3vBgIoS+JFtqSeNPaKRDA3lo0aQvE252QtNiFsYht7fz/P/W+3ztv0ki60jnyPM+HtTRzz9xzZuZ8594zkoYkh6BOK6EOAIJoBQSgjgsIQB0XEIA6LiAAdVxAAOq4gADUcQEBqOMCAlDHtX4E/vTTJNm5/1Vr++nx7nlxxZd1ZuOdkxbbbkLNTusjb9nrCttCi2jdCEyPE6W6hG3aophRP7zTqzPbAgQaIm+lVbaFFtK6ERgnL4jL2V++SJbOzck+cwQa1RD52reFFtKaEciSvQv1ZpwMluwCCEBr1ZoRGCcj/Wbyk8/E3+kX+8nOqxc2gW8OBCA/iFoheUG2prtfv5Psfq7S2K3N5DRqJDcVs6m/u/A973wu1vxE1RjOeFrcdnq89z/vJDt/b23uq83LPQUReCsdy4mPWL1LVE3j3ylJp4En12oiD/dK7rAw/4OI4NV8+rH4exEG5Huxe10O0HVW7KIUEbSI1otA6ap8846qC144z1N1fjMxNGS6VpDL6e67SbL3rdzGrzXJcHOglvdc5o53XrY1hjeeFre1hchAXlXt5pWeggi8lY7lwkcsaJbaLbxzOxl4cq0OAbdXFoF3Zcsvjs0GPiDfSwGBukNU7KIUEbSI1ouAusx7jZO9r/IfjpOeGefFWDA93pGX67FYJ7iQCa0zyq81pvJqJy6XA9+XMFEWgXFpW5FSe19N/11ml9xeeB5Vewp9eSsdSxDxzcELX0mrUfDOdqAQMJ6CVh253yuLQLL7Vf5NInv+ow1NBxTEG0yE6g5RsYtyRNAi2iQCNwfqOiVfxJB/EbZm+vzKtAxGjswhcHOgMkJtpqVPeMm4sigTRrrRruSoU+3J23srE0sQ8WR/10w0/Dstw53xFLRaBPxeGQRGuQtt9zwIyPdSUwsUDlGxi3JE0CLaJAL2tMpCIBX/Mn0l/suff/ezfX1+g6x2a9VWeoYSDvZj/U4XFda4tK3PO59R1Z68fZB3OpYgYjVJuf9lbu7z3ve37TUCQYbbVouA3ytt4EcF+TcIyBuVEKgcomIX5YigRbSxWuDPFwUEJvsDnb4/6Nl2CYFgrdrKTocrCMhtvHFp2zoEqj15+1kIqNJTVAUy99w7t5NB8vrWJgRs5uq/QUANCNQfovBvKSJoEW3qjpAer4OEOu7phDlOXvib//gyK57fcK0ZBcrzAj8KBMalbetHgVJPgf1MBITl735qymj/Lq8g4FvbIVCY9dchUH+Iin+LEUGLaM0ITPaDzwWCmbVM4d/rOzXqVKfF8xuuNbVA+XaHhisgKzU5X1oMawH9rtRTYO+tTCyFiKVu3qm+qyBgW6sIyMNRzt8goHoE6g9RCYFCRNAi2sCnw5+JuezH5m6ivb8iJiQ7L++cmNpS3hgvIeDXaorUpvk3+0E5vPOZvbvkjEvbBiklb7tMx/oGYrGn0Je30rEEEWdqsz+Jzfw73UERgaBVR+56GsiOqggEARUQcHtaf4iKc6liRNAi2uh3hMwdcHNlVeO2bU/clTe8zZ6o+0ZJ8gu7qf9IeKxvjcuJsDcubVtIKeu53FPoy1uZxPURW7NR8M52UCmHdauO3PSkpvwvHdcg4AMK4tXbVgKsR6AcEbSI1v5N0ek3L/tvivrPWt1XJmQlt3P/v+RsIDi/wdr8j/vScvpx8QPQsfqAVH2S641L24bTk+DT4VJPoS//6bDJp9Knwy98VninTUrlsG9VkduexML9b+sQ8AGF8eq9LgfYVA4XI4IWEX4vAHVcQADquIAA1HEBAajjAgJQxwUEoI4LCEAdFxCAOi4gAHVcQADquIAA1HEBAajjAgJQx7X2X40p1T5Ga3pc/7Sosfna+2R/5N4vJ9mDVzpodLmM0kE+JzznfvIj91Vx83VtfUBS/RsFf4i0YZ0y/cNJ3/c99/OYFvtVbXexrXaE74LWjYD6bUD9o9HaILCaCj3cHERFQHbX1r3KbP2wAPkTTPNTCZn9veIhakQgUw9v8cEHPzVrs19AYIY2goA6gxV1DAG9WzKPbw5efFv9aujtd3vFQ9SEgI47cz/zyYJf/wOBFbUZBPRTe8b6l09qUFe/w3rp2PzkO7UzAWGy91FxIjQ9HoxLZlnwAIjJ/s/FBGOUJfbZV9p2LPre+XR/5H6aI38QtvuHGpdKqf0ZmVltneqsk5GUGlR352P9y8hCiw+igEDw4CKBwVg9TK837hUPURMC8nkb9q9+k/r9L+yX2u+T8pGqHuqJPjT+aHdXm0FAvY7VAyN66ujrB0fZ0T01T1VRZmlSRqBsZjswVvrntxdqjfWhE18aZv4ZFoO8xqWSXFJJZZ/vYg315EM0paUGPQpId+VN8sKO6hj1RMj9tv6gl6kn5I0CBNSrQ8D8mNKCrnsKB560NAo43yrzy0cqaA9aCke7u9ocAvo0ilOXmXVmaJBX1IFu0SbjMgJls8yd/txcGjP9vE3vQzsWi34upFOl3Jdp6ul2s1o+mMUYpuoa2nP2rsEiUN3EBVEqhzP/E+qerGZv3jppRKCkzDzPwk9nyggY33a/S0eqvN87J+7QYCK0wVFA/xBcPT5NpYaeoI6D2Uaq3qRlBMpmtgNnpWfJaeBDn1k5SXJZ4+fMYV++Dym32hnKJvGv2mARqLYEO1pAQMWQqHK4Nz0W49PeRTwErG/lv3Kk6o5h6Wh3V5ucCMm0SO3DGEb+vKTmCQkjfV6bEHBmtgNn5RFwPgwCu5+4ErKQKr4v14dUNZ/lm9C+DQI2iCoC9slBvTwV3Q7ytgjMnwgVEKgcqXoECke7u9oMAvKk65uCqS3+gmxydzrajAJG+smyeQkB78MgMAieblUdBaxKCGRBbPKJ/mJDZ9+AQLiJC6KAgF0Q9vJoTO59/dZJiIC6xDfXAoMwzLzVKBAcqdJ+i2gxCjht7qZo5h8Fm5cnG+rmhZqg5jW1QNnMtbpXh4DzYRColMO1fan00wWsm9jbnJrsv+cq5yxoqKkFwjTTD/UKELCzmFSPAjdv/VYm7JI3RecgUDlSpf1GLRBqIwj4Z4OmicnTQprpz4vM/YqsckeobGY7cFYOAefDI+CgK6XKzkkwt1bPuZZ96BsmvcBQ3W3KnX0FgeomLoi6O0Lu+e76yXa9wiFq/9HYbAQqR6q43zJAdXDDo91dbeYLEu55anvfmJvW+sm6ee4nrz1jv/tJEwLOLA2eBlesBZwPh4D/aDqV98+rLk1b+XMBZ2geAW/sgxlS5XMB22KDqPuChP5fAvTMVX/cKx6i+V+QsIOaR6C4X+aiXjpSpWMYfC7gjnZ3ha/JbUDNmb2sIRRPQGADAgKcBQQ2ICDAWUBgAwICnAUEoI4LCEAdFxCAOi4gAHVcQADquIAA1HEBAajjokHg+7WYLrIv64lgPab0EawpWB4CAvxN6SMAApRe6RFYT7BAgIuAQMxu6bOK3BQIRPcKBBjkNRCg9AoEGOQ1EIgulMNAgI2AAH9T+giAQHQBASDARkCAvyl9BECA0is9AiiHgQCpVyDAIK+BAKVXIMAgr4EApVcgwCCvgUB0oRwGAmwEBPib0kcABKILCAABNgIC/E3pIwAClF7pEUA5DARIvQIBBnkNBCi9AgEGeQ0EKL0CAQZ5DQSiC+UwEGAjIMDflD4CIBBdQAAIsBEQ4G9KHwEQoPRKjwDKYSBA6hUIMMhrIEDpFQgwyGsgQOkVCDDIayAQXSiHgQAbAQH+pvQRAIHoAgJAgI2AAH9T+giAAKVXegRQDgMBUq9AgEFeAwFKr0CAQV4DAUqvQIBBXgOB6EI5DATYCAjwN6WPAAhEFxAAAmwEBPib0kcABCi90iOAchgIkHoFAgzyGghQegUCDPIaCFB6BQIM8hoIRBfKYSDARkCAvyl9BEAguoAAEGAjIMDflD4CIEDplR4BlMNAgNQrEGCQ10CA0isQYJDXQIDSKxBgkNdAILpQDgMBNgIC/E3pIwAC0QUEgAAbAQH+pvQRAAFKr/QIoBwGAqReF8rV/nq6XUevQICL7hQC/X5rBoAAg2B5CAjM77a9KX1WkZqenp4CgZZaz4nq99szsC1ZxSOCVqanWkCgldaIQEsGtiOruEQABKJrLSeqDwQoTU+t2nfLQxEQuBoOh2/m+fWj4RtPjvLbw+HDZ7bp+03KINDfqFPIyiFQ07Z6kq1RqyNwe3iUXz04ky+Xw6PngoLL176L57X14es7Re0W5XBL0y6PAkK3j8+uRN4LDK4/eCaX4nkFAluCQJdrATEDGj44k5d+MQTIBbEUz2vbI9rvL8QAEAACRqsjcP3+WWkUiOoVX5DYFgS6+7nAlah+nxZqgfkY4GtydxKBhW1ZaHUEnj8ZDn8pE//R8HVRBNwezp8HAQEgwEdRPxeYXwcbAQEgwEbREJAlwdXDNoVADgQWM6WPAAi00mWLO0FLeKVHAOUwECD1CgQY5DUQoPQKBBjkNRCg9AoEGOQ1EIgulMNAgI2AAH9T+giAQHQBASDARkCAvyl9BECA0is9AiiHgQCpVyDAIK+BAKVXIMAgr4EApVcgwCCvgUB0oRwGAmwEBPib0kcABKILCAABNgIC/E3pIwAClF7pEUA5DARIvQIBBnkNBCi9AgEGeQ0EKL0CAQZ5DQSiC+UwEGAjIMDflD4CIBBdQAAIsBEQ4G9KHwEQoPRKjwDKYSBA6hUIMMhrIEDpFQgwyGsgQOkVCDDIayAQXSiHgQAbAQH+pvQRAIHoAgJAgI2AAH9T+giAAKVXegRQDgMBUq9AgEFeAwFKr0CAQV4DAUqvQIBBXgOB6EI5DATYCAjwN6WPAAhEFxAAAmwEBPib0kcABCi90iOAchgIkHoFAgzyGghQegUCDPIaCFB6BQIM8hoIRBfKYSDARkCAvyl9BEAguoAAEGAjIMDflD4CIEDplR4BlMNAgNQrEGCQ10CA0isQYJDXQIDSKxBgkNdAILpQDgMBNgIC/E3pIwAC0QUEgAAbAQH+pvQRAAFKr/QIoBwGAqRegQCDvAYClF6BAIO8BgKUXoEAg7wGAtGFchgIsBEQ4G9KHwEQiC4gAATYCAjwN6WPAAhQeqVHAOUwECD1CgQY5DUQoPQKBBjkNRCg9AoEGOQ1EIgulMNAgI2AAH9T+giAQHQBASDARkCAvyl9BECA0is9AiiHgQCpVyDAIK+BAKVXIMAgr4EApVcgwCCvgUB0oRwGAmwEBPib0kcABKILCAABNgIC/E3pIwAClF7pEUA5DARIvQIBBnkNBCi9AgEGeQ0EKL0CAQZ5DQSiC+UwEKjo9PS0bvXk3rn729yeN9rcvHUy2y8Q4G9KH8EGEDjVqjbMQ6BsWTYFAhuNgD6ryE2BQDsBASBQ1OlpEwMOgcm9T5JkMD0e5ZP9UZ7tXdwcJLvnqn2yn7x0PJrc+32SjMTanZNct+VZkrzIEwGUw0CgqDYI7A/ybPc87eXZjwd5qmBI9y5Ey82BeJeMJvs9aSA3MG2qYQcIbLBb+qwiN10jAj86US+vXHzx6atTedE/l7Mc8SJGBHHZH1mDe3poEG2qAaPAJrulzypy0/XVAia1b976/F+/fvvrt8WokCRiziNWiet9bpiwdrotBQKb7pY+q8hNoyOgUzhTMx7Fw/hvxTjw215Q/dpRIEBAtzEeBVAOA4GKGj4XyMcqwQe5TW1VCYh/qjBWGW9rAYOAmA+ZNsa1ABAAAu01FpOaQe4QUPeDZF7rez9m3vOiqgrk0vQ4GZk22fBXGAU2GQF9VpGbUn1BYu58p1F3EYE+WQT0WUVuSoGAnPpku/M/O6vXHSyH+/0WDKAcZhBsNKVJMm/G3ywg0LbbNprVa6naAwJcVHd+bx+ftdm0pVlbrw1aOFf7/TYMbBqByj0/IMBFMRG4/uDZCl4bBAQY5DUQqNcKCKyxHO73WzGw4VSpfv4PBLjII3B7OHwoUvhqOHz98ZnMZvXv0XB4lMuXN54cXf/DPz98JtqHb5bN1ErRwYMz243W9xtVIv8YBDbrea4cAtSB0IgktdvKIfD8yVF++dp3t4fi5YHNbblkXi6HR9ePjnL59urBWdXsSi+ZbuZ4Xd8o0O+3GwYwCmAUMHIIyPwVU5srkb637vJ+pZNZrTw8un5fz3wqZmalXZo/keocAqgF+MojIKY8YiJzWchtcz2XL+LyrpJd2pXNzEr7Ts6HWnqdr8UQ6PdbMoByGAgYFUaB3Fzwm0YBuVKMBJVRwKwMxoS2XueL/gsS+FygIwjISbyd9pu5/kNdC7x/ZmsBWfiKWvepqwWMmVkpSTDdtPU6X3cGgeVN6fO6Gwjk+oaOnMl8KObyl8Phh78O7wiZ+z/PnwyHv5RpHpqZleLlyHbT1utcAQEGed0RBOZohc+Cq1rv1+ToIqDPKnLTFRBo8/XGNahV2sgZztXDtp97tRAQAAIVtfpu1xrULm0uW9zlWURAAAhUxBuB2AICQKCspjvZ6vEpifo1fD7u5fLZQAPxV72tM668C1X3w5o7+GVpwm7ps4rcdC0IqHTO9BMh8vF7Ivunx4PZ3bV/tBwQiNktfVaRmy6LQOMHmg4B++gg+QCV+b+TBAI03dJnFbnpWhGQT4SYvPLtb07U41HyPMrTFYFAzG7ps4rcdEkEmr/X4idCIo3H8kmK6j9dCsR4uiLKYf6m9BFQI2DL4Tzr5WN10Rd/VWOEpysCAf6m9BGsHYEZX290o4BaeOV/37blQJokvRhPVwQC/E3pI6D8gkQBgelvPn3lwvxVivB0RSDA35Q+AjYI5OMfy5uh6Xv2lmiEpyuiHI7ZLX1WkZuuGQH1JMU8S0a2dfWnKwKBmN3SZxW5aXQEltFCT1cEAjG7pc8qclNyBBZ+uiIQiNktfVaRm5IjsPDTFVEO8zelj2CrEFhUQIC/KX0EQCC6gAAQYCMgwN+UPgIgQOmVHgGUw0CA1CsQYJDXQIDSKxBgkNdAgNIrEGCQ10AgulAOAwE2AgL8TekjAALRBQSAABsBAf6m9BEAAUqv9AigHAYCpF6BAIO8BgKUXoEAg7wGApRegQCDvAYC0YVyGAiwERDgb0ofARCILiAABNgICPA3pY8ACFB6pUcA5TAQIPUKBBjkNRCg9AoEGOQ1EKD0CgQY5DUQiC6Uw0CAjYAAf1P6CIBAdAEBIMBGQIC/KX0EQIDSKz0CKIeBAKlXIMAgr4EApVcgwCCvgQClVyDAIK+BQHShHAYCbAQE+JvSRwAEogsIAAE2AgL8TekjAAKUXukRQDkMBEi9AgEGeQ0EKL0CAQZ5DQQovQIBBnkNBKIL5TAQYCMgwN+UPgIgEF1AAAiwERDgb0ofARCg9EqPAMphIEDqFQgwyGsgQOkVCDDIayBA6RUIMMhrIBBdKIeBABsBAf6m9BEAgegCAkCAjYAAf1P6CIAApVd6BFAOAwFSr0CAQV4DAUqvQIBBXgMBSq9AgEFeA4HoQjkMBNgICPA3pY8ACEQXEAACbAQE+JvSRwAEKL3SI4ByGAiQegUCDPIaCFB6BQIM8hoIUHoFAgzyGghEF8phIMBGQIC/KX0EQCC6gAAQYCMgwN+UPgIgQOmVHgGUw0CA1CsQYJDXQIDSKxBgkNdAgNIrEGCQ10AgulAOAwE2AgL8TekjAALRBQSAABsBAf6m9BEAAUqv9AigHAYCpF6BAIO8BgKUXoEAg7wGApRegQCDvAYC0bWGo99HOczCFAi0U/yj3+/3gQAHUyDQTkAACLDRzLS5fXw2q/n6g2fiv2W8Rj/6famVETg9PV06gjWa0kcABBq0PALRK0yFQH+BCGq6PdWqrEc5DASaxAeBPhDgYnonELg9HD4UiX01HL7++EzmuPr3aDg8yoOXB2cWAWMv1r3x5MguLey1SYsgsAAD1W5PTxsYAAJdQ+C5yOPL1767PRQvDywCcqn4cvXwmUYgtB8emSXT1/cNSpoallPfaYVOHALlhsjBdlGbzekFVUVAXdgfn12JPL51o8CVzmrzYkw0AqH94ZFZmuM18gXII7BCt42jwFZdWMlN78IoIOc6YppzWUDAXNgvPQnicm8Q8PZynV6a4zXu0e/3F2dggVpgq7KK3PROIKAr3IVGAWuvR4H5Ws/RX/GmKBCIYXoXEJCzeTPfF7WAenmoi4D3z4KXQi1g7XUtMB8Dlgjgc4EYpncBAXlPR85kxJTmQzGpvxwOP/z1vDtCxv51YW+WFvbapE0isHK39FlFbnonEFhe8+vgxb0CAQZ5DQTaSMyP5OQoulcgwCCvgUArXba4E7SEVyDAIK+BQHQxLYeZmtJHAASiCwgAATYCAvxN6SMAAtEFBIAAG+Hn8zG7pc8qclMgEN0rEGCQ10CA0isQYJDXQIDSKxBgkNdAILpQDgMBNgIC/E3pIwAC0QUEgAAbAQH+pvQRAAFKr/QIoBwGAqRegQCDvAYClF6BAIO8BgKUXoEAg7wGAtGFchgIsBEQ4G9KHwEQiC4gAATYCAjwN6WPAAhQeqVHAOUwECD1CgQY5DUQoPQKBBjkNRCg9AoEGOQ1EIgulMNAgI2AAH9T+giAQHQBASDARkCAvyl9BECA0is9AiiHgQCpVyDAIK+BAKVXIMAgr4EApVcgwCCvgUB0oRwGAmwEBPib0kcABKILCAABNgIC/E3pIwAClF7pEUA5DARIvQIBBnkNBCi9AgEGeQ0EKL0CAQZ5DQSiC+UwEGAjIMDflD4CIBBdQAAIsBEQ4G9KHwEQoPRKjwDKYSBA6hUIMMhrIEDpFQgwyGsgQOkVCDDIayAQXSiHgQAbAQH+pvQRAIHoAgJAgI2AAH9T+giAAKVXegRQDgMBUq9AgEFeAwFKr0CAQV4DAUqvQIBBXgMBCLq7AgJQxwUEoI4LCEAdFxCAOi4gAHVcQADquIAA1HEBAajjAgJQx7VpBJ4/GT58ZheuP3g2y3aJPgvdx+s2WqiFXq8fDYdHcXoNu70aDh+cRe814iFgpk0j8PRN+Z/W7WGcdA36DLuP2G20UMNebw+P8qtYyeq7vX7/LL+KFG3hcD6NdnHhpQ0jcPv4zF1NLof/FOW6EvQZdh+x22ihFnq9eu07cZmNMwyUdlwuxu716q8xCsSQPKD2/Pzfd3GyNegz7D5it9FCrUQoR4I1dHsp6Irc6/N/+28gEEPFU7U1CMSbCK8nV4vdXj+KNL0Ke738FWqBKAIChV4vY02vSzseqRYIer39l2gDITdtEIHL4fBNIBD2ehmrGK7Mr+Icg6DXp0e4IxRHxbItzkHdQDkcD4FCkR3vFsu6y+Hbw6FUrFu4rER5UzRWXm3gpmi8S2Dx7mU0+W7lJOj6H+OUGOs5BMy0aQTE5URe+57+Si5EOqhBn+ZtFK0j1LDXpzEvrEGwYsIZ6xis5xAwE74gAXVcQADquIAA1HEBAajjAgJQxwUEoI4LCEAdFxCAOq4tRuDmIEmS3XPxLh00Go33LhrXN7U1b9VCruNxkgz0n6V1czBSO5nM6GVy73xmDzM3z0RTL8+nxysEufXaXgQydV7HOyfiPC+HQLNWREBqsj8yf5aWz0y5l/W6OdidhcDszbNkJDroKdaWC/EuaHsR0LkmzyBLBDKZdllj6rZRZqPIGgeBzIyDs/tp2Hx63MtNjOnyO7z12loEpsf2rE32VR6IOUciVolL51i9UVORvY/MnEStGb90nIgTbteLbM30PEFcA1M7XXBbqa5/LmYSI2Glcjm0KfnKw01Fx8riI21mNzPuzWKwcWr69w6kHNl+V8ua7A9Si4DGTYw7WVLkonFzsbX9O+sqcte1tQiIa5s9s+r8jVVK9sQ/O7qPRR6kiZmaqyveWGdiuD43KZKKBFLJ4FqlJvuKrb2Lkk3Fl1KhYz8K+M2Ue7voN5ZrVCY7S72DdghJ3Vhip/ZBhjsEdBzp7n+KyVch6xs319M0nf0rjHvbru1FQNVy6uzKk6hPp8gHffbFGdVr3BuZKjJHc7fenvaxSzxh41ul1OpMDRKyqWAT+jLGYccOAbeZdT8obWxm44PAUqkQRKOcuXonwMxKM6PmzdWOWXRWmrJttbYYgVxd1nw5LC6ricwseUZF+uiTqie5ukknlV+vc0wlgptFhFuZrNaX8t1zZ1P1pYyLHTsE/GbK0C26jV3NHDrw85fmaZD26jJebij+iXlhWNvO2DxEIEs6WxBvNwLyDO+e64mQzMk0REDfL5UZaZoMAn69XJzsq4tgYooC3ypVQMDZVH0p42LHDoFgM+XeLlYR8JZ6z/QEa8712SMgN9BTNNfH7M3DidBq9662WluLgD1nIsvkSdR3PdK6UcA11Y0CEqG8Mu+eMQrkeY2v0qY1o0BuDd1i0yhgZS7fhXnMrFpAvv3aVLWqzjB70Ly5LYdHOUaBbZStQlM9Cqj0kflcyix518c22ct+OGU3t8x1NgjLci0QIOBsqr68cVMtIN8Z92bRbaz2RC55SyVVOpi/zQoQmOy/Z7d1WM3aPLgpilpgG6XvCMkrsi4l5a2VwvxcZrc0ck0mWe16fVPUXCT1R2y9oFWqgICzqfHl+siqd4R81869XPQbp3ascJZ6B1UP867OAQLq3pW/C6UP0qzNM39DC3eEtlFqWDf368U0Rd6D/ya4uOry4BOZFKbJ3QIy68d73x67mUGqvyvgW6WKCDibGl95seMQAbeZMUzttxLcusLnAj2/f7rEUXJrywoRMDM0e1jyuZtntqnLHw9vMQJ3XuXbm2sUPh2GOGpz317r8iAABDhrU5mJb4pCUIcFBKCOCwhAHRcQgDouIAB1XEAA6riAANRxAQGo4/p/fB6TgFIag2EAAAAASUVORK5CYII=" alt width="100%" /></p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">balance</span>(fit)</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="co">#&gt;       variable smd_unweighted smd_weighted</span></span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co">#&gt; 1          age     0.44613912  0.002276611</span></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="co">#&gt; 2  educcollege     0.07633523 -0.003643849</span></span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="co">#&gt; 3 educgraduate     0.18356486  0.008657272</span></span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">plot</span>(fit, <span class="at">type =</span> <span class="st">&quot;overlap&quot;</span>)</span></code></pre></div>
+<p><img role="img" aria-label src="data:image/png;base64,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" alt width="100%" /></p>
+<p><code>complier_means()</code> profiles how the compliers differ from
+the population (weighting by Abadie’s kappa), and
+<code>balance_test()</code> runs the Imai–Ratkovic overidentification
+test of whether the propensity-score model balances the covariates —
+diagnostics that mirror the postestimation suite of Stata’s
+<code>lateffects</code> command:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">complier_means</span>(fit)</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a><span class="co">#&gt;       variable population_mean complier_mean   difference</span></span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a><span class="co">#&gt; 1          age         34.5560    34.3303393 -0.225660695</span></span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a><span class="co">#&gt; 2  educcollege          0.3615     0.3590211 -0.002478943</span></span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a><span class="co">#&gt; 3 educgraduate          0.1395     0.1431700  0.003670025</span></span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a><span class="fu">balance_test</span>(fit)</span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a><span class="co">#&gt; Imai-Ratkovic covariate-balance test (overidentification)</span></span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a><span class="co">#&gt;   Hansen J = 3.0473   df = 4   p-value = 0.5499</span></span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a><span class="co">#&gt;   Instrument propensity score: logit (n = 2000)</span></span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a><span class="co">#&gt;   H0: the propensity-score model balances the covariates.</span></span></code></pre></div>
+</div>
+<div id="inference-beyond-the-default-sandwich" class="section level2">
+<h2>Inference beyond the default sandwich</h2>
+<p>Every printout reports the first-stage z (with z² ≈ F for a single
+binary instrument) and flags weakness below F = 10. The package adds two
+inference tools:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="co"># Weak-instrument-robust Fieller confidence set (may be unbounded when</span></span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="co"># the first stage is weak -- that is the honest answer)</span></span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a><span class="fu">confint</span>(fit, <span class="at">method =</span> <span class="st">&quot;fieller&quot;</span>)</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a><span class="co">#&gt; Fieller 95% confidence set for LATE: D on Y:</span></span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="co">#&gt;   [0.3131, 0.6239]</span></span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a></span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a><span class="co"># Nonparametric bootstrap (percentile CIs; clusters resampled whole</span></span>
+<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a><span class="co"># when `cluster` is supplied)</span></span>
+<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a>fit_b <span class="ot">&lt;-</span> <span class="fu">drlate</span>(lwage <span class="sc">~</span> age <span class="sc">+</span> educ, nvstat <span class="sc">~</span> age <span class="sc">+</span> educ,</span>
+<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a>                rsncode <span class="sc">~</span> age <span class="sc">+</span> educ, <span class="at">data =</span> drlate_sim,</span>
+<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a>                <span class="at">vcov =</span> <span class="st">&quot;bootstrap&quot;</span>, <span class="at">boot_reps =</span> <span class="dv">199</span>, <span class="at">boot_seed =</span> <span class="dv">1</span>)</span>
+<span id="cb11-12"><a href="#cb11-12" tabindex="-1"></a><span class="fu">confint</span>(fit_b)</span>
+<span id="cb11-13"><a href="#cb11-13" tabindex="-1"></a><span class="co">#&gt;                  2.5 %    97.5 %</span></span>
+<span id="cb11-14"><a href="#cb11-14" tabindex="-1"></a><span class="co">#&gt; LATE: D on Y 0.3178074 0.6159603</span></span>
+<span id="cb11-15"><a href="#cb11-15" tabindex="-1"></a><span class="co">#&gt; ATE: Z on Y  0.1965297 0.3794341</span></span>
+<span id="cb11-16"><a href="#cb11-16" tabindex="-1"></a><span class="co">#&gt; ATE: Z on D  0.5774018 0.6401410</span></span></code></pre></div>
+</div>
+<div id="the-dr-hausman-test-of-unconfoundedness" class="section level2">
+<h2>The DR Hausman test of unconfoundedness</h2>
+<p>Under one-sided noncompliance (nobody takes the treatment without the
+instrument), the instrument-based LATT equals the unconfoundedness-based
+ATT if treatment assignment is unconfounded given the covariates.
+Section 5 of the 2022 paper turns this equality into a
+heterogeneity-robust Hausman test, implemented here; the Stata package
+does not provide it:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>d_os <span class="ot">&lt;-</span> drlate_sim</span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>d_os<span class="sc">$</span>nvstat[d_os<span class="sc">$</span>rsncode <span class="sc">==</span> <span class="dv">0</span>] <span class="ot">&lt;-</span> <span class="dv">0</span><span class="dt">L</span></span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a><span class="fu">dr_hausman</span>(lwage <span class="sc">~</span> age <span class="sc">+</span> educ, nvstat <span class="sc">~</span> age <span class="sc">+</span> educ, rsncode <span class="sc">~</span> age <span class="sc">+</span> educ,</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>           <span class="at">data =</span> d_os)</span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a><span class="co">#&gt;  Doubly robust Hausman test of unconfoundedness</span></span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a><span class="co">#&gt;  (Sloczynski-Uysal-Wooldridge 2022, one-sided noncompliance)</span></span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a><span class="co">#&gt; data:  d_os</span></span>
+<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a><span class="co">#&gt; z = -5.7425, p-value = 9.331e-09</span></span>
+<span id="cb12-11"><a href="#cb12-11" tabindex="-1"></a><span class="co">#&gt; alternative hypothesis: two.sided</span></span>
+<span id="cb12-12"><a href="#cb12-12" tabindex="-1"></a><span class="co">#&gt; sample estimates:</span></span>
+<span id="cb12-13"><a href="#cb12-13" tabindex="-1"></a><span class="co">#&gt;    DR LATT     DR ATT difference </span></span>
+<span id="cb12-14"><a href="#cb12-14" tabindex="-1"></a><span class="co">#&gt;  0.3760331  0.6323210 -0.2562878</span></span></code></pre></div>
+<p>The simulated treatment is confounded by construction, and the test
+rejects.</p>
+</div>
+<div id="comparing-estimators" class="section level2">
+<h2>Comparing estimators</h2>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>cmp <span class="ot">&lt;-</span> <span class="fu">drlate_compare</span>(lwage <span class="sc">~</span> age <span class="sc">+</span> educ, nvstat <span class="sc">~</span> age <span class="sc">+</span> educ,</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>                      rsncode <span class="sc">~</span> age <span class="sc">+</span> educ, <span class="at">data =</span> drlate_sim)</span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a><span class="co">#&gt; method = &quot;ipw&quot;: dropping outcome/treatment covariates (weighted means only).</span></span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="co">#&gt; method = &quot;ra&quot;: dropping instrument covariates (no propensity score).</span></span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a>cmp</span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a><span class="co">#&gt; Estimator comparison (LATE)</span></span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a><span class="co">#&gt;   estimator estimate     se           95% CI</span></span>
+<span id="cb13-9"><a href="#cb13-9" tabindex="-1"></a><span class="co">#&gt;       ipwra   0.4705 0.0792 [0.3153, 0.6256]</span></span>
+<span id="cb13-10"><a href="#cb13-10" tabindex="-1"></a><span class="co">#&gt;   ipw (nrm)   0.4741 0.0793 [0.3187, 0.6295]</span></span>
+<span id="cb13-11"><a href="#cb13-11" tabindex="-1"></a><span class="co">#&gt;  aipw (nrm)   0.4702 0.0792 [0.3150, 0.6254]</span></span>
+<span id="cb13-12"><a href="#cb13-12" tabindex="-1"></a><span class="co">#&gt;          ra   0.4597 0.0792 [0.3045, 0.6150]</span></span>
+<span id="cb13-13"><a href="#cb13-13" tabindex="-1"></a><span class="fu">plot</span>(cmp)</span></code></pre></div>
+<p><img role="img" aria-label src="data:image/png;base64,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" alt width="100%" /></p>
+</div>
+<div id="replicating-the-stata-examples" class="section level2">
+<h2>Replicating the Stata examples</h2>
+<p>The Stata help file’s examples use a public extract from the Survey
+of Income and Program Participation (SIPP). The equivalent R calls
+are:</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>sipp <span class="ot">&lt;-</span> haven<span class="sc">::</span><span class="fu">read_dta</span>(<span class="st">&quot;https://people.brandeis.edu/~tslocz/sipp.dta&quot;</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>sipp <span class="ot">&lt;-</span> <span class="fu">subset</span>(<span class="fu">as.data.frame</span>(sipp),</span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>               <span class="sc">!</span><span class="fu">is.na</span>(kwage) <span class="sc">&amp;</span> <span class="sc">!</span><span class="fu">is.na</span>(educ) <span class="sc">&amp;</span> rsncode <span class="sc">!=</span> <span class="dv">999</span>)</span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a>sipp<span class="sc">$</span>lwage <span class="ot">&lt;-</span> <span class="fu">log</span>(sipp<span class="sc">$</span>kwage)</span>
+<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a></span>
+<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a><span class="co"># Stata: drlate (lwage age_5) (nvstat age_5) (rsncode age_5)</span></span>
+<span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a><span class="fu">drlate</span>(lwage <span class="sc">~</span> age_5, nvstat <span class="sc">~</span> age_5, rsncode <span class="sc">~</span> age_5, <span class="at">data =</span> sipp)</span>
+<span id="cb14-8"><a href="#cb14-8" tabindex="-1"></a></span>
+<span id="cb14-9"><a href="#cb14-9" tabindex="-1"></a><span class="co"># Stata: drlate (lwage age_5) (nvstat age_5) (rsncode age_5, ipt), latt</span></span>
+<span id="cb14-10"><a href="#cb14-10" tabindex="-1"></a><span class="fu">drlate</span>(lwage <span class="sc">~</span> age_5, nvstat <span class="sc">~</span> age_5, rsncode <span class="sc">~</span> age_5, <span class="at">data =</span> sipp,</span>
+<span id="cb14-11"><a href="#cb14-11" tabindex="-1"></a>       <span class="at">ivmodel =</span> <span class="st">&quot;ipt&quot;</span>, <span class="at">estimand =</span> <span class="st">&quot;latt&quot;</span>)</span>
+<span id="cb14-12"><a href="#cb14-12" tabindex="-1"></a></span>
+<span id="cb14-13"><a href="#cb14-13" tabindex="-1"></a><span class="co"># Stata: kappalate lwage (nvstat = rsncode) age_5, zmodel(logit) which(all)</span></span>
+<span id="cb14-14"><a href="#cb14-14" tabindex="-1"></a><span class="fu">drlate</span>(lwage <span class="sc">~</span> <span class="dv">1</span>, nvstat <span class="sc">~</span> <span class="dv">1</span>, rsncode <span class="sc">~</span> age_5, <span class="at">data =</span> sipp,</span>
+<span id="cb14-15"><a href="#cb14-15" tabindex="-1"></a>       <span class="at">method =</span> <span class="st">&quot;kappa&quot;</span>)     <span class="co"># tau_a; likewise &quot;kappa0&quot;, &quot;kappa10&quot;,</span></span>
+<span id="cb14-16"><a href="#cb14-16" tabindex="-1"></a>                             <span class="co"># and method = &quot;ipw&quot; for tau_u / tau_a,1</span></span>
+<span id="cb14-17"><a href="#cb14-17" tabindex="-1"></a></span>
+<span id="cb14-18"><a href="#cb14-18" tabindex="-1"></a><span class="co"># Stata: kappalate lwage (nvstat = rsncode) age_5, zmodel(probit)</span></span>
+<span id="cb14-19"><a href="#cb14-19" tabindex="-1"></a><span class="fu">drlate</span>(lwage <span class="sc">~</span> <span class="dv">1</span>, nvstat <span class="sc">~</span> <span class="dv">1</span>, rsncode <span class="sc">~</span> age_5, <span class="at">data =</span> sipp,</span>
+<span id="cb14-20"><a href="#cb14-20" tabindex="-1"></a>       <span class="at">method =</span> <span class="st">&quot;kappa&quot;</span>, <span class="at">ivmodel =</span> <span class="st">&quot;probit&quot;</span>)</span></code></pre></div>
+<p>The package’s test suite verifies numerical equivalence of estimates
+and standard errors against fixtures generated by both Stata commands on
+this dataset (see <code>inst/stata/make-fixtures.do</code> and
+<code>inst/stata/make-kappalate-fixtures.do</code>).</p>
+</div>
+<div id="citation" class="section level2">
+<h2>Citation</h2>
+<p>If you use drlate in your research, please cite the R package, the
+methodological paper for the estimators you use, and the original Stata
+module (see <code>citation(&quot;drlate&quot;)</code> for BibTeX entries):</p>
+<blockquote>
+<p>Venkitasubramanian, K. (2026). drlate: Doubly Robust Estimation of
+the Local Average Treatment Effect in R. R package version 0.3.1. <a href="https://github.com/kvenkita/drlate" class="uri">https://github.com/kvenkita/drlate</a></p>
+</blockquote>
+<blockquote>
+<p>Słoczyński, T., Uysal, S. D., &amp; Wooldridge, J. M. (2025).
+Abadie’s Kappa and Weighting Estimators of the Local Average Treatment
+Effect. <em>Journal of Business &amp; Economic Statistics</em> 43(1),
+164–177.</p>
+</blockquote>
+<blockquote>
+<p>Uysal, D., Słoczyński, T., &amp; Wooldridge, J. M. (2026). DRLATE:
+Stata module to perform doubly robust estimation of the local average
+treatment effect (LATE) and the local average treatment effect on the
+treated (LATT). Statistical Software Components S459708, Boston College
+Department of Economics.</p>
+</blockquote>
+</div>
+<div id="references" class="section level2">
+<h2>References</h2>
+<ul>
+<li>Słoczyński, T., S. D. Uysal, and J. M. Wooldridge (2022). “Doubly
+Robust Estimation of Local Average Treatment Effects Using Inverse
+Probability Weighted Regression Adjustment.” arXiv:2208.01300.</li>
+<li>Słoczyński, T., S. D. Uysal, and J. M. Wooldridge (2025). “Abadie’s
+Kappa and Weighting Estimators of the Local Average Treatment Effect.”
+<em>Journal of Business &amp; Economic Statistics</em> 43(1),
+164–177.</li>
+<li>Abadie, A. (2003). “Semiparametric Instrumental Variable Estimation
+of Treatment Response Models.” <em>Journal of Econometrics</em> 113(2),
+231–263.</li>
+<li>Donald, S. G., Y.-C. Hsu, and R. P. Lieli (2014). “Testing the
+Unconfoundedness Assumption via Inverse Probability Weighted Estimators
+of (L)ATT.” <em>Journal of Business &amp; Economic Statistics</em>
+32(3), 395–415.</li>
+<li>Fieller, E. C. (1954). “Some Problems in Interval Estimation.”
+<em>JRSS-B</em> 16(2), 175–185.</li>
+<li>Graham, B. S., C. C. de Xavier Pinto, and D. Egel (2012). “Inverse
+Probability Tilting for Moment Condition Models with Missing Data.”
+<em>Review of Economic Studies</em> 79(3), 1053–1079.</li>
+<li>Imai, K., and M. Ratkovic (2014). “Covariate Balancing Propensity
+Score.” <em>JRSS-B</em> 76(1), 243–263.</li>
+</ul>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
